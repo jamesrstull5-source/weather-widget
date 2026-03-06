@@ -1,0 +1,140 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta http-equiv="X-UA-Compatible" content="IE=edge">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black">
+
+    <title>Weather App</title>
+    
+    <link rel="icon" type="image/x-icon" href="/images/favicon.ico">
+    <link rel="apple-touch-icon" href="images/apple-touch-icon-iphone-60x60.png">
+    <link rel="apple-touch-icon" sizes="60x60" href="images/apple-touch-icon-ipad-76x76.png">
+    <link rel="apple-touch-icon" sizes="114x114" href="images/apple-touch-icon-iphone-retina-120x120.png">
+    <link rel="apple-touch-icon" sizes="144x144" href="images/apple-touch-icon-ipad-retina-152x152.png">
+
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.8/dist/css/bootstrap.min.css" rel="stylesheet" integrity="sha384-sRIl4kxILFvY47J16cr9ZwB07vP4J8+LH7qKQnuqkuIAvNWLzeN8tE5YBujZqJLB" crossorigin="anonymous">
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.css">
+</head>
+<body class="bg-dark">
+
+    <div class="col-12 d-flex justify-content-center min-vh-100 align-items-center">
+        
+        <div class="card col-11 col-md-4 col-lg-3 text-dark">
+            <div class="card-body text-center mt-3">
+                
+                <h2 class="col-12 text-center my-4">Cookeville, TN</h2>
+                
+                <div class="d-flex justify-content-center align-items-center mt-4">
+                    <i id="icnWeather" class="bi bi-hourglass-split display-1"></i>
+                    <h2 id="lblTemperature" class="display-1 ms-4">--°</h2>
+                </div>
+
+                <div class="mt-4">
+                    <label id="lblCondition">Fetching data...</label>
+                </div>
+
+                <div class="row text-center mt-4">
+                    <div class="col">
+                        <i class="bi bi-umbrella text-info"></i>
+                        <div>
+                            <label>Chance of Rain</label>
+                        </div>
+                        <div>
+                            <label id="lblRainChance">--%</label>
+                        </div>
+                    </div>
+
+                    <div class="col">
+                        <i class="bi bi-droplet-half text-primary"></i>
+                        <div>
+                            <label>Humidity</label>
+                        </div>
+                        <div>
+                            <label id="lblHumidity">--%</label>
+                        </div>
+                    </div>
+                    <div class="col">
+                        <i class="bi bi-wind text-info"></i>
+                        <div>
+                            <label>Wind</label>
+                        </div>
+                        <div>
+                            <label id="lblWindSpeed">-- mph</label>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            
+            <div class="card-footer text-center mt-4">
+                <label>Weather data was gotten from <a href="https://open-meteo.com/">Open-Meteo</a></label>
+            </div>
+        </div>
+        
+    </div>
+
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.8/dist/js/bootstrap.bundle.min.js" integrity="sha384-FKyoEForCGlyvwx9Hj09JcYn3nv7wiPVlz7YYwJrWVcXK/BmnVDxM+D2scQbITxI" crossorigin="anonymous"></script>
+    <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
+
+    <script> 
+        // Api url
+        const strBaseUrl = "https://api.open-meteo.com/v1/forecast?latitude=36.17&longitude=-85.5&daily=precipitation_probability_max&current=temperature_2m,relative_humidity_2m,weather_code,wind_speed_10m&timezone=America%2FChicago&wind_speed_unit=mph&temperature_unit=fahrenheit&precipitation_unit=inch"
+
+        // Fetching the weather data
+        fetch(strBaseUrl)
+            .then(response => {
+                if(response.ok) {
+                    return response.json()
+                } else {
+                    throw new Error(response.status)
+                }
+            })
+            .then(data => {
+                // Putting the weather data into variables 
+                const currentTemp = data.current.temperature_2m
+                const currentHumidity = data.current.relative_humidity_2m
+                const currentWind = data.current.wind_speed_10m
+                const code = data.current.weather_code
+                const chanceOfRain = data.daily.precipitation_probability_max[0]
+
+                // Figuring out which icon to disply based on the weather code
+                let strIconClass = "bi-question-circle"
+                let strDescription = ""
+
+                if (code == 0) {
+                    strIconClass = "bi-sun-fill text-warning"
+                    strDescription = "Clear sky"
+                } else if (code == 1 || code == 2 || code == 3) {
+                    strIconClass = "bi-cloud-sun-fill text-secondary"
+                    strDescription = "Partly cloudy"
+                } else if (code == 45 || code == 48) {
+                    strIconClass = "bi-cloud-fog2-fill text-secondary"
+                    strDescription = "Fog"
+                } else if (code >= 51 && code <= 67) {
+                    strIconClass = "bi-cloud-drizzle-fill text-primary"
+                    strDescription = "Rain"
+                } else if (code >= 71 && code <= 77) {
+                    strIconClass = "bi-snow text-info"
+                    strDescription = "Snow"
+                } else if (code >= 95 && code <= 99) {
+                    strIconClass = "bi-cloud-lightning-rain-fill text-danger"
+                    strDescription = "Thunderstorms"
+                }
+
+                // Updating the label elements
+                document.querySelector('#lblTemperature').innerText = Math.round(currentTemp) + '°'
+                document.querySelector('#lblRainChance').innerText = chanceOfRain + '%'
+                document.querySelector('#lblHumidity').innerText = currentHumidity + '%'
+                document.querySelector('#lblWindSpeed').innerText = Math.round(currentWind) + ' mph'
+                document.querySelector('#lblCondition').innerText = strDescription
+                document.querySelector('#icnWeather').className = 'bi display-1 ' + strIconClass
+            })
+    </script>
+</body>
+<!--
+    I used Google Gemini to create the icons for this project. I also used it to troubleshoot an issue I 
+    was having with Bootstrap weather icons being too small. 
+-->
+</html>
